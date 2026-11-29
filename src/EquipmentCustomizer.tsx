@@ -5,10 +5,12 @@ import PixelCharacter, { type CharacterEquipment } from './PixelCharacter'
 import AppearanceCustomizer from './AppearanceCustomizer'
 import { DEFAULT_APPEARANCE, type CharacterAppearance } from './appearance/palette'
 import './EquipmentCustomizer.css'
+import './JobBackgrounds.css'
 import './EquipmentActionExtras.css'
 import { FREE_EQUIPMENT, SHOP_ITEMS, isOwnedEquipment } from './shop/catalog'
 import { JOBS, JOB_GEAR_CHOICES, STARTER_GEAR, isJobStarter, parseJobId, type JobId } from './jobs/starterEquipment'
 import { EMPTY_SHOP, parseShop } from './shop/shopState'
+import { getJobBackgroundClass } from './jobs/jobBackgrounds'
 
 type Slot = 'hat' | 'outfit' | 'accessory'
 
@@ -181,7 +183,7 @@ export default function EquipmentCustomizer({ userId }: { userId: string }) {
 
   return (
     <div className="equipment-customizer">
-      <div className="character-image">
+      <div className={`character-image ${getJobBackgroundClass(job)}`}>
         <PixelCharacter equipment={equipment} appearance={appearance} action={action?.job ?? null} actionKey={action?.key ?? 0} />
         <button
           type="button"

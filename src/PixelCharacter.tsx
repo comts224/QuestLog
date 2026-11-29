@@ -28,27 +28,48 @@ export default function PixelCharacter({ equipment = {}, appearance = DEFAULT_AP
       <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
         {/* 그림자 */}
         <rect x="7" y="29" width="18" height="2" fill="#443660" opacity="0.4" />
+        {/* 지면의 따뜻한 반사광 */}
+        <rect x="9" y="30" width="14" height="1" fill="#b4936a" opacity="0.28" />
         {/* 다리와 신발 */}
         <rect x="10" y="24" width="5" height="5" fill="#283b67" />
         <rect x="17" y="24" width="5" height="5" fill="#283b67" />
         <rect x="8" y="28" width="8" height="2" fill="#25243e" />
         <rect x="17" y="28" width="8" height="2" fill="#25243e" />
+        {/* 가죽 부츠의 발등과 작은 버클 */}
+        <rect x="9" y="28" width="4" height="1" fill="#6a5670" />
+        <rect x="18" y="28" width="4" height="1" fill="#6a5670" />
+        <rect x="13" y="26" width="2" height="1" fill="#d6aa66" />
+        <rect x="18" y="26" width="2" height="1" fill="#d6aa66" />
         {/* 몸통과 팔 */}
         <rect x="9" y="17" width="14" height="9" fill="#5977bd" />
         <rect x="9" y="24" width="14" height="2" fill="#3e4f82" />
         <rect x="15" y="24" width="3" height="2" fill="#f2cc68" />
+        {/* 셔츠의 바느질과 목걸이 그림자 */}
+        <rect x="11" y="21" width="2" height="1" fill="#7996c4" />
+        <rect x="19" y="21" width="2" height="1" fill="#344e8b" />
         {/* 머리카락, 얼굴 */}
         <rect x="10" y="4" width="12" height="3" fill={hair} />
         <rect x="8" y="7" width="16" height="8" fill={hair} />
         <rect x="9" y="9" width="14" height="8" fill={skin} />
+        {/* 한쪽 얼굴의 빛과 피부 명암, 표정 디테일 */}
+        <rect x="10" y="10" width="1" height="4" fill="#ffffff" opacity="0.19" />
+        <rect x="21" y="14" width="1" height="2" fill="#54332f" opacity="0.16" />
+        <rect x="10" y="15" width="2" height="1" fill="#dd8b86" opacity="0.65" />
+        <rect x="21" y="15" width="2" height="1" fill="#dd8b86" opacity="0.65" />
         <rect x="8" y="9" width="3" height="6" fill={hair} />
         <rect x="21" y="9" width="3" height="5" fill={hair} />
         <g className="pixel-character__eyes">
           <rect x="12" y="12" width="2" height="2" fill="#342d4f" />
           <rect x="19" y="12" width="2" height="2" fill="#342d4f" />
+          <rect x="12" y="12" width="1" height="1" fill="#fff9ed" />
+          <rect x="19" y="12" width="1" height="1" fill="#fff9ed" />
         </g>
         <rect x="15" y="15" width="3" height="1" fill="#ae6872" />
         <rect x="14" y="17" width="4" height="2" fill={skin} />
+        {/* 헤어 포인트: 머리색은 사용자 설정을 유지 */}
+        <rect x="11" y="5" width="4" height="1" fill="#ffffff" opacity="0.27" />
+        <rect x="19" y="7" width="2" height="1" fill="#261e37" opacity="0.13" />
+        <rect x="9" y="8" width="1" height="3" fill="#ffffff" opacity="0.14" />
         {/* 의상 레이어 */}
         {outfit === 'cape' && (
           <g>
@@ -128,6 +149,21 @@ export default function PixelCharacter({ equipment = {}, appearance = DEFAULT_AP
             <rect x="28" y="14" width="2" height="4" fill="#8cbbff" />
           </g>
         )}
+        {/* 픽셀 자수와 질감 디테일: 장비 위에 그리되 팔 움직임은 건드리지 않음 */}
+        {outfit === 'basic' && <g><rect x="11" y="19" width="2" height="1" fill="#9ab6d8"/><rect x="19" y="19" width="2" height="1" fill="#30487b"/><rect x="15" y="20" width="2" height="3" fill="#7892cb"/></g>}
+        {['overalls', 'fieldCoat'].includes(outfit) && <g><rect x="13" y="20" width="1" height="1" fill="#ffedb1"/><rect x="18" y="20" width="1" height="1" fill="#ffedb1"/><rect x="14" y="24" width="4" height="1" fill="#263f2b" opacity=".36"/><rect x="11" y="23" width="2" height="2" fill="#e7cd88" opacity=".6"/></g>}
+        {['mageRobe', 'cosmicRobe'].includes(outfit) && <g><rect x="12" y="21" width="2" height="2" fill="#f8e4a4"/><rect x="19" y="24" width="2" height="2" fill="#b4e2e5"/><rect x="10" y="26" width="12" height="1" fill="#e3c6ef" opacity=".58"/></g>}
+        {['armor', 'crimsonArmor'].includes(outfit) && <g><rect x="11" y="19" width="10" height="1" fill="#f7e5c1" opacity=".65"/><rect x="12" y="22" width="2" height="3" fill="#f8dfa7" opacity=".55"/><rect x="19" y="22" width="2" height="3" fill="#533b47" opacity=".4"/><rect x="15" y="23" width="2" height="2" fill="#f2c870"/></g>}
+        {['doctorCoat', 'healerCoat'].includes(outfit) && <g><rect x="11" y="20" width="2" height="6" fill="#d4e8e7"/><rect x="20" y="20" width="2" height="6" fill="#9eb9c4"/><rect x="15" y="21" width="2" height="2" fill="#d26b72"/><rect x="10" y="24" width="3" height="1" fill="#7aa8b5"/></g>}
+        {['clericRobe', 'sunRobe'].includes(outfit) && <g><rect x="15" y="20" width="2" height="5" fill="#ffe7a2"/><rect x="13" y="22" width="6" height="2" fill="#d4a75a" opacity=".75"/><rect x="10" y="26" width="12" height="1" fill="#fff9d7"/></g>}
+        {['cape', 'forest'].includes(outfit) && <g><rect x="11" y="21" width="3" height="1" fill="#e3d6ac" opacity=".75"/><rect x="18" y="21" width="3" height="1" fill="#e3d6ac" opacity=".75"/><rect x="15" y="20" width="2" height="2" fill="#ffe4a1"/></g>}
+        {/* 모자별 스티치/버클: 기존 아이템의 종류와 장착 상태는 그대로 사용 */}
+        {['straw', 'harvestHat'].includes(hat) && <g><rect x="10" y="6" width="3" height="1" fill="#ffebaa"/><rect x="19" y="6" width="3" height="1" fill="#fff0b9"/><rect x="12" y="9" width="8" height="1" fill="#94683a"/></g>}
+        {['wizard', 'arcaneHat'].includes(hat) && <g><rect x="15" y="2" width="2" height="2" fill="#dbd5ff"/><rect x="18" y="7" width="2" height="1" fill="#fff4bd"/></g>}
+        {['helmet', 'royalHelm'].includes(hat) && <g><rect x="10" y="7" width="3" height="1" fill="#f9e9cc"/><rect x="20" y="7" width="2" height="1" fill="#647185"/><rect x="15" y="6" width="2" height="2" fill="#fff0c1" opacity=".6"/></g>}
+        {['hood', 'haloHood'].includes(hat) && <g><rect x="10" y="7" width="2" height="1" fill="#fffdfa"/><rect x="21" y="8" width="2" height="1" fill="#d7b576"/></g>}
+        {hat === 'careCap' && <g><rect x="11" y="7" width="2" height="1" fill="#d4f3eb"/><rect x="20" y="8" width="2" height="1" fill="#246778"/></g>}
+        {hat === 'crown' && <g><rect x="11" y="6" width="2" height="1" fill="#fff0b2"/><rect x="20" y="6" width="2" height="1" fill="#fff0b2"/></g>}
         {/* 원래 양팔을 이곳에서 그립니다. 특별 동작 때는 팔 자체가 이동합니다. */}
         <EquipmentAction key={actionKey} job={action} skin={skin} />
       </svg>

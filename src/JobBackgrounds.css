@@ -1,0 +1,19 @@
+/* QuestLog 직업별 무대: 기존 캐릭터 위치·애니메이션 유지 */
+/* EquipmentCustomizer.css 에서 정의한 배경을 직업별로 덮어씁니다. */
+.questlog-page .character-panel .equipment-customizer .character-image.ql-bg-mage {
+  background-color: #647a9a;
+  background-image: url('./assets/mage-forest.svg');
+}
+.questlog-page .character-panel .equipment-customizer .character-image.ql-bg-knight {
+  background-color: #9bd4cc;
+  background-image: url('./assets/knight-castle.svg');
+}
+.questlog-page .character-panel .equipment-customizer .character-image.ql-bg-doctor {
+  background-color: #a6d9bb;
+  background-image: url('./assets/doctor-clinic.svg');
+}
+.questlog-page .character-panel .equipment-customizer .character-image.ql-bg-cleric {
+  background-color: #cde9df;
+  background-image: url('./assets/cleric-chapel.svg');
+}
+/* 기본/농부는 원래 coastal-village.svg를 그대로 유지합니다. */
