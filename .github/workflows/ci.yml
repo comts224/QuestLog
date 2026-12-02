@@ -12,7 +12,7 @@ permissions:
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -26,8 +26,17 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run unit tests
-        run: npx vitest run
+      - name: Run unit tests (no emulator)
+        run: npx vitest run --exclude "tests/security/**"
+
+      - name: Set up Java for Firestore Emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Run Firestore security tests in Emulator
+        run: npx firebase emulators:exec --project demo-no-project --config firebase.emulator.json --only firestore "npx vitest run tests/security/firestore.rules.test.mjs"
 
       - name: Type check and build
         run: npm run build
