@@ -197,10 +197,14 @@ export default function EquipmentCustomizer({ userId }: { userId: string }) {
         </button>
       </div>
 
-      <AppearanceCustomizer userId={userId} onAppearanceChange={setAppearance} />
+      <details className="appearance-disclosure">
+        <summary className="customizer-disclosure-header">캐릭터 외형</summary>
+        <AppearanceCustomizer userId={userId} onAppearanceChange={setAppearance} />
+      </details>
 
-      <div className="equipment-controls">
-        <h3>장비 장착</h3>
+      <details className="equipment-controls equipment-disclosure">
+        <summary className="customizer-disclosure-header">장비 장착</summary>
+        <div className="equipment-disclosure-body">
         <p className="equipment-hint">현재 직업: {JOBS.find(item => item.id === job)?.name ?? '선택 전'} · 직업 기본 장비는 무료 지급됩니다.</p>
         <p className="equipment-hint">기본 장비는 무료입니다. 상점 장비는 구매 후 장착할 수 있습니다.</p>
         {choices.map((choice) => (
@@ -226,7 +230,8 @@ export default function EquipmentCustomizer({ userId }: { userId: string }) {
         {(loading || shopLoading || jobLoading) && <p className="equipment-hint">장비와 인벤토리를 불러오는 중...</p>}
         {saving && <p className="equipment-hint">장비 저장 중...</p>}
         {error && <p className="equipment-error" role="alert">{error}</p>}
-      </div>
+        </div>
+      </details>
     </div>
   )
 }
