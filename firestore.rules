@@ -78,6 +78,23 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // Profile names and appearance are user-editable, but must stay within UI limits.
+    function validProfileNames(data) {
+      return data.keys().hasAll(['nickname', 'characterName', 'updatedAt'])
+        && data.keys().hasOnly(['nickname', 'characterName', 'updatedAt'])
+        && data.nickname is string && data.nickname.size() >= 1 && data.nickname.size() <= 20
+        && data.characterName is string && data.characterName.size() >= 1 && data.characterName.size() <= 20
+        && data.updatedAt is timestamp;
+    }
+
+    function validAppearance(data) {
+      return data.keys().hasAll(['skin', 'hair', 'updatedAt'])
+        && data.keys().hasOnly(['skin', 'hair', 'updatedAt'])
+        && data.skin in ['porcelain', 'peach', 'honey', 'bronze', 'deep']
+        && data.hair in ['violet', 'black', 'brown', 'blonde', 'silver', 'pink', 'blue']
+        && data.updatedAt is timestamp;
+    }
+
     // Phase 1: ownership only. Wallet/gear/job invariants NEED stronger trusted validation.
     match /users/{uid}/shop/{docId} {
       allow read, write: if signedInAs(uid) && docId == 'state';
@@ -86,10 +103,16 @@ service cloud.firestore {
       allow read, write: if signedInAs(uid) && docId == 'current';
     }
     match /users/{uid}/appearance/{docId} {
-      allow read, write: if signedInAs(uid) && docId == 'current';
+      allow read: if signedInAs(uid) && docId == 'current';
+      allow create, update: if signedInAs(uid) && docId == 'current'
+        && validAppearance(request.resource.data);
+      allow delete: if false;
     }
     match /users/{uid}/profile/{docId} {
-      allow read, write: if signedInAs(uid) && docId in ['main', 'job'];
+      allow read: if signedInAs(uid) && docId in ['main', 'job'];
+      allow create, update: if signedInAs(uid)
+        && (docId == 'main' ? validProfileNames(request.resource.data) : docId == 'job');
+      allow delete: if false;
     }
   }
 }

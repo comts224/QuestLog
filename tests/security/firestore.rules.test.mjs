@@ -82,3 +82,31 @@ describe('QuestLog Firestore rules - local emulator only', () => {
     await assertFails(ref.set({count: -1}))
   })
 })
+
+
+describe('QuestLog profile / appearance validation - local emulator only', () => {
+  const currentAppearance = (db) => db.doc('users/alice/appearance/current')
+  const mainProfile = (db) => db.doc('users/alice/profile/main')
+
+  it('accepts supported appearance choices and subsequent updates', async () => {
+    await assertSucceeds(currentAppearance(alice()).set({ skin: 'peach', hair: 'violet', updatedAt: new Date() }))
+    await assertSucceeds(currentAppearance(alice()).update({ hair: 'blue', updatedAt: new Date() }))
+  })
+  it('rejects unsupported appearance values, extra fields and deletion', async () => {
+    await assertFails(currentAppearance(alice()).set({ skin: 'unknown', hair: 'violet', updatedAt: new Date() }))
+    await assertFails(currentAppearance(alice()).set({ skin: 'peach', hair: 'violet', admin: true, updatedAt: new Date() }))
+    await assertSucceeds(currentAppearance(alice()).set({ skin: 'peach', hair: 'violet', updatedAt: new Date() }))
+    await assertFails(currentAppearance(alice()).delete())
+  })
+  it('accepts valid profile names and edits', async () => {
+    await assertSucceeds(mainProfile(alice()).set({ nickname: '별빛', characterName: '루나', updatedAt: new Date() }))
+    await assertSucceeds(mainProfile(alice()).update({ characterName: '바다', updatedAt: new Date() }))
+  })
+  it('rejects empty/oversized names, unknown fields, and profile deletion', async () => {
+    await assertFails(mainProfile(alice()).set({ nickname: '', characterName: '루나', updatedAt: new Date() }))
+    await assertFails(mainProfile(alice()).set({ nickname: '가'.repeat(21), characterName: '루나', updatedAt: new Date() }))
+    await assertFails(mainProfile(alice()).set({ nickname: '별빛', characterName: '루나', gold: 999, updatedAt: new Date() }))
+    await assertSucceeds(mainProfile(alice()).set({ nickname: '별빛', characterName: '루나', updatedAt: new Date() }))
+    await assertFails(mainProfile(alice()).delete())
+  })
+})
