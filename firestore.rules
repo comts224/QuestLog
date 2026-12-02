@@ -1,0 +1,95 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedInAs(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function diaryExists(uid, day) {
+      return exists(/databases/$(database)/documents/users/$(uid)/diaries/$(day));
+    }
+
+    function validQuest(q) {
+      return q.keys().hasAll(['title', 'difficulty', 'dateKey', 'completed', 'completedAt', 'createdAt'])
+        && q.keys().hasOnly(['title', 'category', 'difficulty', 'dateKey', 'completed', 'completedAt', 'createdAt', 'updatedAt', 'retrySource'])
+        && q.title is string && q.title.size() >= 1 && q.title.size() <= 100
+        && q.difficulty in ['쉬움', '보통', '어려움']
+        && q.dateKey is string
+        && q.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && q.completed is bool
+        && q.createdAt is timestamp
+        && (q.completedAt == null || q.completedAt is timestamp)
+        && (!('updatedAt' in q) || q.updatedAt is timestamp)
+        && (!('category' in q) || q.category in ['공부·독서', '운동', '생활·건강', '과제·업무'])
+        && (!('retrySource' in q)
+            || (q.retrySource is map
+                && q.retrySource.keys().hasAll(['dateKey', 'questId'])
+                && q.retrySource.keys().hasOnly(['dateKey', 'questId'])
+                && q.retrySource.dateKey is string
+                && q.retrySource.questId is string));
+    }
+
+    function editingQuestOnly() {
+      return resource.data.completed == false
+        && request.resource.data.completed == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'category', 'difficulty', 'updatedAt']);
+    }
+
+    function changingCompletionOnly() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['completed', 'completedAt'])
+        && request.resource.data.completed != resource.data.completed
+        && (request.resource.data.completed == false
+            ? request.resource.data.completedAt == null
+            : request.resource.data.completedAt is timestamp);
+    }
+
+    // No broad recursive `allow write`: a broad rule would override stricter child rules.
+    match /users/{uid}/quests/{questId} {
+      allow read: if signedInAs(uid);
+      allow create: if signedInAs(uid)
+        && validQuest(request.resource.data)
+        && request.resource.data.completed == false
+        && request.resource.data.completedAt == null
+        && !diaryExists(uid, request.resource.data.dateKey);
+      allow update: if signedInAs(uid)
+        && validQuest(request.resource.data)
+        && !diaryExists(uid, resource.data.dateKey)
+        && (editingQuestOnly() || changingCompletionOnly());
+      allow delete: if signedInAs(uid)
+        && resource.data.completed == false
+        && !diaryExists(uid, resource.data.dateKey);
+    }
+
+    match /users/{uid}/dailyQuestCounts/{dateKey} {
+      allow read: if signedInAs(uid);
+      allow create, update: if signedInAs(uid)
+        && request.resource.data.keys().hasOnly(['count'])
+        && request.resource.data.keys().hasAll(['count'])
+        && request.resource.data.count is int
+        && request.resource.data.count >= 0
+        && request.resource.data.count <= 15;
+      allow delete: if false;
+    }
+
+    match /users/{uid}/diaries/{dateKey} {
+      allow read: if signedInAs(uid);
+      // QuestLog creates each day's diary only once. It never edits a closed diary.
+      allow create: if signedInAs(uid);
+      allow update, delete: if false;
+    }
+
+    // Phase 1: ownership only. Wallet/gear/job invariants NEED stronger trusted validation.
+    match /users/{uid}/shop/{docId} {
+      allow read, write: if signedInAs(uid) && docId == 'state';
+    }
+    match /users/{uid}/equipment/{docId} {
+      allow read, write: if signedInAs(uid) && docId == 'current';
+    }
+    match /users/{uid}/appearance/{docId} {
+      allow read, write: if signedInAs(uid) && docId == 'current';
+    }
+    match /users/{uid}/profile/{docId} {
+      allow read, write: if signedInAs(uid) && docId in ['main', 'job'];
+    }
+  }
+}
