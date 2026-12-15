@@ -26,7 +26,7 @@ export type PaidItemId = (typeof SHOP_ITEMS)[number]['id']
 export type EquipmentSlot = 'hat' | 'outfit' | 'accessory'
 
 export const FREE_EQUIPMENT: Record<EquipmentSlot, readonly string[]> = {
-  hat: ['none', 'wizard'],
+  hat: ['none'],
   outfit: ['basic', 'cape'],
   accessory: ['none', 'star'],
 }

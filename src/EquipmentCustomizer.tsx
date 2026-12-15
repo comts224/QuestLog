@@ -7,8 +7,9 @@ import { DEFAULT_APPEARANCE, type CharacterAppearance } from './appearance/palet
 import './EquipmentCustomizer.css'
 import './JobBackgrounds.css'
 import './EquipmentActionExtras.css'
-import { FREE_EQUIPMENT, SHOP_ITEMS, isOwnedEquipment } from './shop/catalog'
-import { JOBS, JOB_GEAR_CHOICES, STARTER_GEAR, isJobStarter, parseJobId, type JobId } from './jobs/starterEquipment'
+import { SHOP_ITEMS } from './shop/catalog'
+import { JOBS, JOB_GEAR_CHOICES, STARTER_GEAR, parseJobId, type JobId } from './jobs/starterEquipment'
+import { canEquipForJob, gearForJob } from './jobs/equipmentEligibility'
 import { EMPTY_SHOP, parseShop } from './shop/shopState'
 import { getJobBackgroundClass } from './jobs/jobBackgrounds'
 
@@ -23,7 +24,6 @@ const DEFAULT_EQUIPMENT: Required<CharacterEquipment> = {
 const BASE_CHOICES = [
   { slot: 'hat' as const, label: '모자', options: [
     { value: 'none', label: '착용 안 함' },
-    { value: 'wizard', label: '마법사 모자 (기존 무료)' },
     { value: 'crown', label: '황금 왕관 (상점)' },
   ] },
   { slot: 'outfit' as const, label: '의상', options: [
@@ -119,28 +119,38 @@ export default function EquipmentCustomizer({ userId }: { userId: string }) {
     })
   }, [userId])
 
+  // Repair older cross-job equipment while preserving owned items and wallet.
   useEffect(() => {
-    if (!job) return
+    if (!job || shopLoading || jobLoading) return
     const equipmentRef = doc(db, 'users', userId, 'equipment', 'current')
     const jobRef = doc(db, 'users', userId, 'profile', 'job')
+    const shopRef = doc(db, 'users', userId, 'shop', 'state')
     void runTransaction(db, async transaction => {
       const jobSnapshot = await transaction.get(jobRef)
-      const actualJob = parseJobId(jobSnapshot.data()?.jobId)
       const equipmentSnapshot = await transaction.get(equipmentRef)
-      if (!actualJob || equipmentSnapshot.data()?.starterJobId === actualJob) return
+      const shopSnapshot = await transaction.get(shopRef)
+      const actualJob = parseJobId(jobSnapshot.data()?.jobId)
+      if (!actualJob) return
+      const saved = equipmentSnapshot.data()
+      const current = normalizeEquipment(saved)
+      const next = saved?.starterJobId === actualJob
+        ? gearForJob(actualJob, current, parseShop(shopSnapshot.data()).ownedItemIds)
+        : STARTER_GEAR[actualJob]
+      if (saved?.starterJobId === actualJob &&
+        current.hat === next.hat && current.outfit === next.outfit && current.accessory === next.accessory) return
       transaction.set(equipmentRef, {
-        ...STARTER_GEAR[actualJob],
+        ...next,
         starterJobId: actualJob,
         updatedAt: serverTimestamp(),
       }, { merge: true })
-    }).catch(() => setError('직업 기본 장비를 지급하지 못했습니다. 새로고침해 주세요.'))
-  }, [userId, job])
+    }).catch(() => setError('직업 장비 정보를 수정하지 못했습니다. 새로고침해 주세요.'))
+  }, [userId, job, shopLoading, jobLoading, shop.ownedItemIds])
 
   const choices = BASE_CHOICES.map((choice) => ({
     ...choice,
     options: [...choice.options,
       ...(job ? JOB_GEAR_CHOICES[job].filter(item => item.slot === choice.slot).map(item => ({ value: item.value, label: item.label })) : []),
-      ...SHOP_ITEMS.filter(item => item.slot === choice.slot && item.job !== null && shop.ownedItemIds.includes(item.id)).map(item => ({ value: item.id, label: `${item.name} (구매)` })),
+      ...SHOP_ITEMS.filter(item => item.slot === choice.slot && item.job === job && shop.ownedItemIds.includes(item.id)).map(item => ({ value: item.id, label: `${item.name} (구매)` })),
     ].filter((option, index, arr) => arr.findIndex(entry => entry.value === option.value) === index),
   }))
 
@@ -149,7 +159,7 @@ export default function EquipmentCustomizer({ userId }: { userId: string }) {
     const choice = choices.find((item) => item.slot === slot)
     if (!choice?.options.some((option) => option.value === value)) return
     if (equipment[slot] === value) return
-    if (!isOwnedEquipment(slot, value, shop.ownedItemIds) && !isJobStarter(job, slot, value)) {
+    if (!canEquipForJob(job, slot, value, shop.ownedItemIds)) {
       setError('상점에서 먼저 아이템을 구매해 주세요.')
       return
     }
@@ -166,7 +176,7 @@ export default function EquipmentCustomizer({ userId }: { userId: string }) {
         const jobSnapshot = await transaction.get(jobRef)
         const actualJob = parseJobId(jobSnapshot.data()?.jobId)
         const ownedIds = parseShop(shopSnapshot.data()).ownedItemIds
-        if (!isOwnedEquipment(slot, value, ownedIds) && !isJobStarter(actualJob, slot, value)) throw new Error('NOT_OWNED')
+        if (!canEquipForJob(actualJob, slot, value, ownedIds)) throw new Error('NOT_OWNED')
         const equipmentSnapshot = await transaction.get(equipmentRef)
         const currentEquipment = normalizeEquipment(equipmentSnapshot.data())
         const nextEquipment = { ...currentEquipment, [slot]: value }
@@ -212,14 +222,12 @@ export default function EquipmentCustomizer({ userId }: { userId: string }) {
             <span>{choice.label}</span>
             <select
               aria-label={`${choice.label} 장착`}
-              value={equipment[choice.slot]}
+              value={job ? gearForJob(job, equipment, shop.ownedItemIds)[choice.slot] : equipment[choice.slot]}
               disabled={loading || saving || shopLoading || jobLoading || !job}
               onChange={(event) => { void equip(choice.slot, event.target.value) }}
             >
               {choice.options.map((option) => {
-                const owned = FREE_EQUIPMENT[choice.slot].includes(option.value) ||
-                  SHOP_ITEMS.some((item) => item.id === option.value && shop.ownedItemIds.includes(item.id)) ||
-                  isJobStarter(job, choice.slot, option.value)
+                const owned = canEquipForJob(job, choice.slot, option.value, shop.ownedItemIds)
                 return <option key={option.value} value={option.value} disabled={!owned}>
                   {option.label}{owned ? '' : ' · 미보유'}
                 </option>
